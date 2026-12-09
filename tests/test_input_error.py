@@ -2,7 +2,7 @@
 # project_root/tests/test_input_error.py
 # Python 3.11+, PyQt6
 # Ошибка ввода: поле не блокирует ввод — запрещённые символы и
-# последовательности остаются в тексте, остальные поля обнуляются,
+# последовательности остаются в тексте, остальные поля очищаются,
 # статус-бар показывает яркий значок ошибки с подсказкой.
 
 import os
@@ -78,7 +78,7 @@ class TestInputErrorMessages(unittest.TestCase):
 
 class TestInputErrorGui(unittest.TestCase):
     """ConverterWidget: ошибка ввода — текст остаётся в поле, остальные
-    поля обнуляются, ошибка запоминается."""
+    поля очищаются, ошибка запоминается."""
 
     qapp: "QApplication"
 
@@ -99,7 +99,7 @@ class TestInputErrorGui(unittest.TestCase):
         field.set_value_silent(text)
         w._convert_from_source(text, field)
 
-    def test_three_signs_zeroes_others(self) -> None:
+    def test_three_signs_clears_others(self) -> None:
         w = self._widget()
         try:
             self._set(w, "decimal", "10--")  # неоконченное: ошибки нет
@@ -109,8 +109,8 @@ class TestInputErrorGui(unittest.TestCase):
             self.assertIsNotNone(error)
             self.assertIn("«---»", error)
             self.assertEqual(w.fields["decimal"].text_edit.toPlainText(), "10---")
-            self.assertEqual(w.fields["hex_direct"].text_edit.toPlainText(), "00")
-            self.assertEqual(w.fields["bin_direct"].text_edit.toPlainText(), "00000000")
+            self.assertEqual(w.fields["hex_direct"].text_edit.toPlainText(), "")
+            self.assertEqual(w.fields["bin_direct"].text_edit.toPlainText(), "")
         finally:
             w.deleteLater()
 
@@ -130,7 +130,7 @@ class TestInputErrorGui(unittest.TestCase):
         try:
             self._set(w, "decimal", "325 234523 4563 ")
             self.assertIn("числа подряд", w.get_input_error())
-            self.assertEqual(w.fields["hex_direct"].text_edit.toPlainText(), "00")
+            self.assertEqual(w.fields["hex_direct"].text_edit.toPlainText(), "")
         finally:
             w.deleteLater()
 
@@ -139,7 +139,7 @@ class TestInputErrorGui(unittest.TestCase):
         try:
             self._set(w, "hex_direct", "BD -54+890-*64")
             self.assertIn("«-*»", w.get_input_error())
-            self.assertEqual(w.fields["decimal"].text_edit.toPlainText(), "0")
+            self.assertEqual(w.fields["decimal"].text_edit.toPlainText(), "")
         finally:
             w.deleteLater()
 
@@ -148,7 +148,7 @@ class TestInputErrorGui(unittest.TestCase):
         try:
             self._set(w, "decimal", "5+")
             self.assertIsNone(w.get_input_error())
-            # Неоконченное: поля очищаются, а не обнуляются
+            # Неоконченное: остальные поля очищаются
             self.assertEqual(w.fields["hex_direct"].text_edit.toPlainText(), "")
         finally:
             w.deleteLater()
@@ -182,7 +182,7 @@ class TestInputErrorStatusBar(unittest.TestCase):
         finally:
             w.close()
 
-    def test_forbidden_char_message_and_zeroing(self) -> None:
+    def test_forbidden_char_message_and_clearing(self) -> None:
         w = self._main()
         try:
             dec = w.converter_widget.fields["decimal"]
@@ -191,7 +191,7 @@ class TestInputErrorStatusBar(unittest.TestCase):
             self.assertTrue(w.status_icon.isVisible())
             self.assertIn("Запрещённый символ: «a»", w.status_info.text())
             self.assertEqual(
-                w.converter_widget.fields["hex_direct"].text_edit.toPlainText(), "00")
+                w.converter_widget.fields["hex_direct"].text_edit.toPlainText(), "")
         finally:
             w.close()
 

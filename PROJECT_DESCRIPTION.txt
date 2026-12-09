@@ -104,7 +104,7 @@ convmod/
     NumberField.set_value_silent() → обновление полей (без сигналов)
 
     Ошибка ввода (запрещённый символ/последовательность —
-    Validator.input_error()): остальные поля обнуляются, в статус-баре
+    Validator.input_error()): остальные поля очищаются, в статус-баре
     появляется красный значок ошибки с подсказкой
 
     ByteGroupField (byte_field.py) наследует NumberField,

@@ -77,16 +77,15 @@
         * Кириллица в числовом поле — подсказка о раскладке (layout_hint)
         * Ошибку ввода (запрещённый символ/последовательность) определяет
           Validator.input_error() в ConverterWidget: остальные поля
-          обнуляются, в статус-баре — красный значок с подсказкой
+          очищаются, в статус-баре — красный значок с подсказкой
     - set_value_silent(text): программная установка без сигнала
     - keyPressEvent(): Ctrl+C копирование, Ctrl+V вставка с очисткой пробелов
 
 2.2. widgets/byte_field.py
     - Класс ByteGroupField (наследник NumberField)
     - Поле с подсветкой байтов (без пробелов)
-    - highlighter: экземпляр ByteHighlighter
-    - set_value_silent(): переопределен для инициализации подсветки после установки
-    - _init_highlighter(): создает ByteHighlighter для документа
+    - highlighter: экземпляр ByteHighlighter, создаётся сразу в __init__
+      (подсветка работает при первом же вводе в поле)
 
 2.3. widgets/converter_widget.py
     - Класс ConverterWidget (QWidget)

@@ -320,9 +320,9 @@ class ConverterWidget(QWidget):
             nb = 8
         
         # Ошибка ввода: запрещённый символ или последовательность — текст
-        # сконвертировать нельзя, обнуляем остальные поля, статус-бар
+        # сконвертировать нельзя, остальные поля очищаются, статус-бар
         # покажет красный значок с подсказкой. Неоконченное выражение
-        # (5+, 10--) ошибкой не считается: поля просто очищаются
+        # (5+, 10--) ошибкой не считается, остальные поля тоже очищаются
         error: Optional[str] = Validator.input_error(text, source.format_type)
         self._set_input_error(error)
         
@@ -339,10 +339,10 @@ class ConverterWidget(QWidget):
                     widget.set_value_silent(converted)
                 else:
                     widget.set_value_silent("")
-        elif error is not None:
-            self._zero_other_fields(source)
         else:
-            logger.debug(f"[Converter] num_value is None (неоконченное), clearing other fields")
+            # Неоконченное выражение или ошибка ввода: остальные поля
+            # просто очищаются
+            logger.debug("[Converter] num_value is None, clearing other fields")
             for ftype, widget in self.fields.items():
                 if widget is not None and widget != source:
                     widget.set_value_silent("")
@@ -360,17 +360,6 @@ class ConverterWidget(QWidget):
     def _set_input_error(self, message: Optional[str]) -> None:
         if self._input_error != message:
             self._input_error = message
-
-    def _zero_other_fields(self, source: NumberField) -> None:
-        """Обнулить остальные поля: 0 для числовых форматов, пусто для символьных."""
-        for ftype, widget in self.fields.items():
-            if widget is None or widget == source:
-                continue
-            if ftype in NumberField.CHAR_FORMATS:
-                widget.set_value_silent("")
-                continue
-            zero: Optional[str] = self.converter.convert(0, ftype, self._get_nb_for_conversion(ftype))
-            widget.set_value_silent(zero if zero is not None else "")
 
     def _update_source_highlight(self) -> None:
         for widget in self.fields.values():
