@@ -433,6 +433,39 @@ class TestModbusParser(unittest.TestCase):
         self.assertFalse(result.get("valid"))
         self.assertIn("CRC mismatch", " ".join(result.get("errors", [])))
 
+    def test_fc15_request_data_bytes_parsed(self):
+        # 11 0F 0013 000A 02 CD01 BF0B: byte_count=2, данные CD 01
+        result = self.parser.parse_rtu_with_options("110F0013000A02CD01BF0B", False, True, True)
+        self.assertTrue(result.get("valid"))
+        self.assertEqual(result.get("byte_count"), 2)
+        self.assertEqual(result.get("data_bytes"), bytes.fromhex("CD01"))
+
+    def test_fc15_request_truncated_data_reports_error(self):
+        # byte_count=2, но данных 1 байт (CRC не включён)
+        result = self.parser.parse_rtu_with_options("110F0013000A02CD", False, True, False)
+        self.assertFalse(result.get("valid"))
+        self.assertTrue(any(e.startswith("Invalid PDU length for function 15")
+                            for e in result.get("errors", [])))
+
+    def test_display_groups_cover_full_rtu_frame_with_crc(self):
+        # Группы Raw Data должны воспроизвести кадр побайтно, включая CRC
+        # в порядке провода (младший байт CRC первым)
+        from widgets.modbus.display_groups import DisplayGroups
+        frame = "1103006B00037687"
+        result = self.parser.parse_rtu_with_options(frame, False, True, True)
+        groups = DisplayGroups.build(result, False, False)
+        joined = "".join(g["bytes"] for g in groups)
+        self.assertEqual(joined, frame)
+
+    def test_display_groups_cover_full_frame_fc15(self):
+        # FC15: байты данных не теряются в группах
+        from widgets.modbus.display_groups import DisplayGroups
+        frame = "110F0013000A02CD01BF0B"
+        result = self.parser.parse_rtu_with_options(frame, False, True, True)
+        groups = DisplayGroups.build(result, False, False)
+        joined = "".join(g["bytes"] for g in groups)
+        self.assertEqual(joined, frame)
+
     def test_rtu_with_options_crc_mismatch_reported_once(self):
         result = self.parser.parse_rtu_with_options("1103006B00037688", False, True, True)
         self.assertFalse(result.get("crc_valid"))

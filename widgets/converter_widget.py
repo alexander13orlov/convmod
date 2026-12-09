@@ -6,7 +6,7 @@ import math
 import logging
 from typing import Optional, Dict, Any, Callable
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel
-from PyQt6.QtGui import QPalette, QColor, QFocusEvent
+from PyQt6.QtGui import QPalette, QColor
 from PyQt6.QtCore import Qt, QTimer, QEvent
 import math_eval
 from converters import Converter
@@ -248,22 +248,28 @@ class ConverterWidget(QWidget):
                             self.nb_display.setText("8")
                         return
                     value_str = str(value)
-                if '.' in value_str:
-                    num = float(value_str)
-                    if -3.4e38 <= num <= 3.4e38:
+                # Обычное число: байты — по результату конвертера (единый
+                # источник правды). Если значение не представимо (переполнение
+                # float64 или дробная часть потеряна округлением), байты не
+                # показываем — конвертер его и так не сконвертирует.
+                parsed = Converter.parse(value_str, "decimal", 8)
+                if parsed is None:
+                    self.nb_display.setText("0")
+                    return
+                if isinstance(parsed, float):
+                    if -3.4e38 <= parsed <= 3.4e38:
                         self.nb_display.setText("4")
                     else:
                         self.nb_display.setText("8")
                     return
-                else:
-                    num = int(value_str)
-                    if num == 0:
-                        self.nb_display.setText("1")
-                        return
-                    bits: int = num.bit_length() + (1 if num < 0 else 0)
-                    bytes_count: float = bits / 8
-                    rounded_bytes: int = math.ceil(bytes_count)
-                    self.nb_display.setText(str(max(1, rounded_bytes)))
+                num = parsed  # int
+                if num == 0:
+                    self.nb_display.setText("1")
+                    return
+                bits: int = num.bit_length() + (1 if num < 0 else 0)
+                bytes_count: float = bits / 8
+                rounded_bytes: int = math.ceil(bytes_count)
+                self.nb_display.setText(str(max(1, rounded_bytes)))
                     
             elif format_type in ["bin_direct", "bin_complement", "ieee_bin"]:
                 self._set_nb_from_chars(value_str, 8, ByteHighlighter.BIN_DIGITS)

@@ -3,7 +3,6 @@
 
 from typing import Dict, Any
 import re
-from widgets.modbus.constants import FUNCTION_NAMES, EXCEPTION_CODES, get_original_function
 from widgets.modbus.parser_pdu import PDUParser, merge_pdu_result
 
 

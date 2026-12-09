@@ -133,6 +133,12 @@ class PDUParser:
                 result["byte_count_desc"] = cls.FIELD_DESCRIPTIONS["byte_count"]
                 if result["quantity"] == 0:
                     result["warnings"].append("Quantity is 0 - no coils to write")
+                # Данные: байты состояний дискретных выходов (как у FC16)
+                expected_data_len = result["byte_count"]
+                if len(pdu) == 5 + expected_data_len:
+                    result["data_bytes"] = pdu[5:5 + expected_data_len]
+                else:
+                    result["errors"].append(f"Invalid PDU length for function 15: expected 5 + {expected_data_len} bytes, got {len(pdu)}")
             else:
                 result["errors"].append(f"Invalid PDU length for function 15: need at least 5 bytes, got {len(pdu)}")
                 

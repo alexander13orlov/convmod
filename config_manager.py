@@ -7,6 +7,8 @@ import yaml
 import logging
 from typing import Dict, Any
 
+from app_paths import settings_path
+
 logger = logging.getLogger(__name__)
 
 # Видимость полей конвертера по умолчанию (единственный источник)
@@ -25,7 +27,7 @@ DEFAULT_VISIBLE_FIELDS = {
 
 class ConfigManager:
     def __init__(self):
-        self.config_file = "settings.yaml"
+        self.config_file = str(settings_path())
         self.default_config = {
             "converter": {
                 "visible_fields": DEFAULT_VISIBLE_FIELDS

@@ -4,7 +4,6 @@
 import os
 import sys
 import logging
-from typing import Optional
 from PyQt6.QtGui import QFontDatabase, QFont
 
 logger = logging.getLogger(__name__)

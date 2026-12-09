@@ -89,6 +89,11 @@ class TestNbDisplayExpressions(unittest.TestCase):
         self.assertEqual(self._nb("10", "bin_complement"), "1")
         self.assertEqual(self._nb("1010101010", "bin_direct"), "2")
 
+    def test_decimal_beyond_float64_shows_zero(self) -> None:
+        # float64 overflow: такой значение конвертер тоже не сконвертирует,
+        # поэтому байты не показываем (раньше показывалось «8»)
+        self.assertEqual(self._nb("1" + "0" * 300 + ".5", "decimal"), "0")
+
 
 class TestServiceTabsStatusReset(unittest.TestCase):
     """На служебных вкладках статус-бар не держит подсказку о байтах."""

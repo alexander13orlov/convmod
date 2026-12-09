@@ -69,8 +69,9 @@ class DisplayGroups:
             groups.extend(cls._pdu_groups(result, is_response))
 
             if "crc_received" in result:
+                # RTU на проводе: байты CRC в порядке младший-первый
                 crc_val = int(result["crc_received"], 16)
-                groups.append({"label": "CRC", "bytes": f"{crc_val:04X}", "color": "crc"})
+                groups.append({"label": "CRC", "bytes": f"{crc_val & 0xFF:02X}{crc_val >> 8:02X}", "color": "crc"})
 
             return groups
 
@@ -137,8 +138,13 @@ class DisplayGroups:
                 groups.append({"label": "Quantity", "bytes": f"{qty:04X}", "color": "quantity"})
                 byte_count = result.get("byte_count", 0)
                 groups.append({"label": "Byte Count", "bytes": f"{byte_count:02X}", "color": "byte_count"})
-                for reg in result.get("registers", []):
-                    groups.append({"label": "Register", "bytes": f"{reg:04X}", "color": "register"})
+                if func == 16:
+                    for reg in result.get("registers", []):
+                        groups.append({"label": "Register", "bytes": f"{reg:04X}", "color": "register"})
+                else:
+                    # FC15: данные — побайто, регистров нет
+                    for db in result.get("data_bytes") or b"":
+                        groups.append({"label": "Data", "bytes": f"{db:02X}", "color": "register"})
             elif func is not None and (func & 0x80):
                 if "exception_code" in result:
                     groups.append({"label": "Exception Code", "bytes": f"{result['exception_code']:02X}", "color": "crc"})

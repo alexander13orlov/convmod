@@ -115,7 +115,7 @@ class Converter:
             if target_fmt == 'decimal':
                 if isinstance(value, float):
                     # Убираем незначащие нули в дробной части
-                    return f"{value:.10f}".rstrip('0').rstrip('.') if '.' in f"{value:.10f}" else str(int(value))
+                    return f"{value:.10f}".rstrip('0').rstrip('.')
                 return str(value)
             elif target_fmt == 'bin_direct':
                 value = Converter._coerce_int(value)

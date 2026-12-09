@@ -3,7 +3,7 @@
 
 import re
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from widgets.modbus.parser_tcp import TCPParser
 from widgets.modbus.parser_rtu import RTUParser
 from widgets.modbus.parser_ascii import ASCIJParser

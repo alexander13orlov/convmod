@@ -6,15 +6,14 @@ from typing import Optional
 from datetime import datetime
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTextEdit,
                              QPushButton, QFileDialog, QMessageBox)
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
+from app_paths import log_path
 
 logger = logging.getLogger(__name__)
 
 class LogWidget(QWidget):
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self.log_file = "modbus_commands.log"
+        self.log_file = str(log_path())
         self._setup_ui()
         self._load_log()
     
@@ -100,7 +99,8 @@ class LogWidget(QWidget):
         if reply == QMessageBox.StandardButton.Yes:
             self.log_text.clear()
             try:
-                open(self.log_file, 'w', encoding='utf-8').close()
+                with open(self.log_file, 'w', encoding='utf-8'):
+                    pass
             except Exception as e:
                 logger.error(f"Failed to clear log: {e}")
     

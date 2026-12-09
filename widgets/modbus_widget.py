@@ -6,8 +6,8 @@ import re
 from typing import Optional, Dict, Any, TYPE_CHECKING
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QComboBox,
                              QLabel, QLineEdit, QGroupBox, QTextEdit, QCheckBox)
-from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QFont, QTextCursor, QColor, QTextCharFormat
+from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QTextCursor, QColor, QTextCharFormat
 from widgets.modbus.modbus_parser import ModbusParser
 from widgets.modbus.display_groups import DisplayGroups
 from widgets.log_widget import LogWidget
@@ -98,6 +98,7 @@ class ModbusWidget(QWidget):
         self.input_edit.setFont(get_mono_font(10))
         self.input_edit.setMaximumHeight(30)
         self.input_edit.textChanged.connect(self._on_analyze)
+        self.input_edit.returnPressed.connect(self._on_analyze_commit)
         layout.addWidget(self.input_edit)
 
         result_group = QGroupBox("Результаты анализа")
@@ -162,11 +163,11 @@ class ModbusWidget(QWidget):
         raw = self.input_edit.text()
         if not raw.strip():
             self.result_text.clear()
-            return
+            return None
 
         protocol = self.protocol_combo.currentText()
         is_response = (self.direction_combo.currentText() == "Response")
-        
+
         if protocol == "RTU":
             result = self.parser.parse_rtu_with_options(
                 raw, is_response, 
@@ -175,12 +176,25 @@ class ModbusWidget(QWidget):
             )
         else:
             result = self.parser.parse(raw, protocol, is_response)
-        
+
         self._display_result(result, raw)
-        
-        if self.log_widget:
-            direction_text = self.direction_combo.currentText()
-            self.log_widget.add_entry(protocol, direction_text, raw, result.get("valid", False))
+        return result
+
+    def _on_analyze_commit(self):
+        """Enter в HEX поле: разобрать кадр и сохранить его в лог.
+
+        Сами вводимые символы в лог не пишутся: каждое нажатие —
+        промежуточное состояние, а не команда.
+        """
+        result = self._on_analyze()
+        if result is None or self.log_widget is None:
+            return
+        self.log_widget.add_entry(
+            self.protocol_combo.currentText(),
+            self.direction_combo.currentText(),
+            self.input_edit.text(),
+            result.get("valid", False)
+        )
 
     def _display_result(self, result: Dict[str, Any], raw_hex: str):
         self.result_text.clear()
@@ -323,6 +337,17 @@ class ModbusWidget(QWidget):
                 cursor, byte_colors, byte_index,
                 "  Byte Count: ", f"0x{result['byte_count']:02X} ({result['byte_count']})",
                 colors['byte_count'], result.get("byte_count_desc", ""), 1)
+        
+        # ========== Данные PDU побайтно (запрос FC15, ответ FC1/FC2) ==========
+        # Без этих байтов сдвигается окраска CRC в строке Raw Data
+        if "data_bytes" in result and result.get("function_code") in (1, 2, 15):
+            self._append_color(cursor, "  Data:\n", colors['default'])
+            for i, db in enumerate(result["data_bytes"]):
+                self._append_color(cursor, f"    Data {i+1}: ", colors['default'])
+                self._append_color(cursor, f"0x{db:02X}", colors['register'])
+                self._paint_byte(byte_colors, byte_index, colors['register'])
+                byte_index += 1
+                cursor.insertText("\n")
         
         # ========== Register Values ==========
         if "registers" in result and result["registers"]:
